@@ -8,12 +8,15 @@ services:
       - "8000:8000"
     environment:
       - SERPER_API_KEY=${SERPER_API_KEY}
+      - INFERENCE_SERVER_URL=${INFERENCE_SERVER_URL:-http://host.docker.internal:9000}
       - HF_HOME=/root/.cache/huggingface
       - TRANSFORMERS_CACHE=/root/.cache/huggingface
       - TORCH_HOME=/root/.cache/torch
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data/uploads:/app/data/uploads
-      - ./data/chroma:/app/data/chroma
+      - ./data/chroma:/app/chroma_db
       - ./models:/app/models
       - ${HOME}/.cache/huggingface:/root/.cache/huggingface
       - ${HOME}/.cache/torch:/root/.cache/torch
