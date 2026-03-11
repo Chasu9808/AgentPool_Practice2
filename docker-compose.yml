@@ -1,22 +1,58 @@
 services:
+  gradio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agentpool_gradio
+    command: ["python", "app.py"]
+    ports:
+      - "7860:7860"
+    environment:
+      - AGENT_API_URL=${AGENT_API_URL:-http://api:8000}
+      - HF_HOME=/root/.cache/huggingface
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface
+      - TORCH_HOME=/root/.cache/torch
+    depends_on:
+      - api
+    restart: unless-stopped
+
   api:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: agentpool_api
+    command: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
     environment:
       - SERPER_API_KEY=${SERPER_API_KEY}
-      - INFERENCE_SERVER_URL=${INFERENCE_SERVER_URL:-http://host.docker.internal:9000}
+      - INFERENCE_SERVER_URL=${INFERENCE_SERVER_URL:-http://inference:9000}
       - HF_HOME=/root/.cache/huggingface
       - TRANSFORMERS_CACHE=/root/.cache/huggingface
       - TORCH_HOME=/root/.cache/torch
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      - inference
     volumes:
       - ./data/uploads:/app/data/uploads
       - ./data/chroma:/app/chroma_db
+      - ./models:/app/models
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+      - ${HOME}/.cache/torch:/root/.cache/torch
+    restart: unless-stopped
+
+  inference:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agentpool_inference
+    command: ["python", "-m", "uvicorn", "inference_server.main:app", "--host", "0.0.0.0", "--port", "9000"]
+    expose:
+      - "9000"
+    environment:
+      - HF_HOME=/root/.cache/huggingface
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface
+      - TORCH_HOME=/root/.cache/torch
+    volumes:
       - ./models:/app/models
       - ${HOME}/.cache/huggingface:/root/.cache/huggingface
       - ${HOME}/.cache/torch:/root/.cache/torch
